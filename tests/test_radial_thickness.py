@@ -24,6 +24,12 @@ from modules.path_ordering import skeleton_to_ordered_path
 from modules.thickness_profile import compute_thickness_profile
 from modules.radial_thickness import compute_radial_thickness
 
+# ── Renklendirme modu ──
+# 'relative' : min kalınlık=yeşil, max kalınlık=kırmızı (göreli, görüntüye özel)
+# 'median'   : medyan=yeşil, medyan'ın MEDIAN_DEVIATION üstü=kırmızı (mutlak sapma)
+COLOR_MODE = 'median'
+MEDIAN_DEVIATION = 0.20   # medyan'ın kaç katı sapma kırmızıya eşit (0.20 = %20)
+
 IMAGE_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'images', 'IMG_2493.png')
 LABEL_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'labels', 'IMG_2493.txt')
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), '..', 'output', 'test_radial')
@@ -129,12 +135,19 @@ def run():
 
     # Skeleton — radyal kalinliga gore renklendirme
     if len(rad_profile) > 0:
+        if COLOR_MODE == 'median':
+            median_r = np.median(rad_profile)
+            dev = median_r * MEDIAN_DEVIATION if median_r > 0 else 1.0
+
         r_min = rad_profile.min()
         r_max = rad_profile.max()
         r_range = r_max - r_min if r_max > r_min else 1.0
 
         for i, (x, y) in enumerate(ordered_points):
-            ratio = (rad_profile[i] - r_min) / r_range
+            if COLOR_MODE == 'median':
+                ratio = np.clip((rad_profile[i] - median_r) / dev, 0, 1)
+            else:  # 'relative'
+                ratio = (rad_profile[i] - r_min) / r_range
             r = int(255 * ratio)
             g = int(255 * (1 - ratio))
             cv2.circle(vis, (int(x), int(y)), 2, (0, g, r), -1)
