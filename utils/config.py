@@ -72,24 +72,20 @@ SEGMENT_PARAMS = {
         'gradient_percentile': 95,   # standart gradient hassasiyeti
         'edge_trim_ratio': 0.03,     # yol başı/sonu %3'ünü anomali adayından çıkar
     },
-    2: {  # IP2 — iç çember (kapalı döngü, baseline adaptasyonu sorunlu)
-        'z_threshold': 2.0,
+    2: {  # IP2 — iç çember
+        'median_deviation': 0.03,    # global medyanın %20 üstü → anomali adayı
         'min_segment_points': 5,
         'min_path_length': 8.0,
         'merge_gap': 10,
         'score_path_divisor': 10.0,
-        'baseline_window_ratio': 3,  # büyük pencere → baseline daha az adaptif
-        'gradient_percentile': 98,   # gradient kriteri neredeyse devre dışı
-        'edge_trim_ratio': 0.05,     # kapalı döngü artefaktı için %5 trim
+        'edge_trim_ratio': 0.05,
     },
-    3: {  # IP3 — kuyruklu segment (ince iplik, küçük sapma bile önemli)
-        'z_threshold': 1.5,
+    3: {  # IP3 — kuyruklu segment
+        'median_deviation': 0.20,    # global medyanın %20 üstü → anomali adayı
         'min_segment_points': 4,
         'min_path_length': 6.0,
         'merge_gap': 8,
         'score_path_divisor': 8.0,
-        'baseline_window_ratio': 5,  # standart pencere
-        'gradient_percentile': 95,   # standart gradient hassasiyeti
-        'edge_trim_ratio': 0.03,     # standart trim
+        'edge_trim_ratio': 0.03,
     },
 }

@@ -136,7 +136,8 @@ def detect_anomaly_segments(signals, ordered_points, cumulative_dist,
                             min_path_length=None,
                             score_path_divisor=None,
                             gradient_percentile=None,
-                            edge_trim_ratio=None):
+                            edge_trim_ratio=None,
+                            median_deviation=None):
     """
     Segment bazlı anomali tespiti.
 
@@ -179,6 +180,7 @@ def detect_anomaly_segments(signals, ordered_points, cumulative_dist,
     robust_z = signals['robust_z']
     residual = signals['residual']
     gradient = signals['gradient']
+    smoothed = signals['smoothed']
     n = len(robust_z)
 
     # Yol başı/sonu artefaktlarını maskele
@@ -188,11 +190,19 @@ def detect_anomaly_segments(signals, ordered_points, cumulative_dist,
     edge_mask[-trim:] = False
 
     # ── 1. Ön adaylar ──
-    candidates = np.zeros(n, dtype=bool)
-    candidates |= (robust_z > z_threshold)
-    grad_threshold = np.percentile(np.abs(gradient), gradient_percentile)
-    candidates |= (np.abs(gradient) > grad_threshold) & (residual > 0)
-    candidates &= edge_mask  # kenar artefaktlarını çıkar
+    if median_deviation is not None:
+        # Ham profil üzerinde global medyandan sapma (smoothing pikleri ezmesin)
+        raw = signals['raw']
+        global_median = np.median(raw)
+        threshold_val = global_median * (1 + median_deviation)
+        candidates = (raw > threshold_val) & edge_mask
+        residual = raw - global_median  # scoring için
+    else:
+        candidates = np.zeros(n, dtype=bool)
+        candidates |= (robust_z > z_threshold)
+        grad_threshold = np.percentile(np.abs(gradient), gradient_percentile)
+        candidates |= (np.abs(gradient) > grad_threshold) & (residual > 0)
+        candidates &= edge_mask
 
     # ── 2. Segment birleştirme ──
     segments = []
@@ -242,7 +252,7 @@ def detect_anomaly_segments(signals, ordered_points, cumulative_dist,
         max_z = float(np.max(seg_z))
         mean_z = float(np.mean(seg_z))
 
-        if mean_z < z_threshold * 0.5:
+        if median_deviation is None and mean_z < z_threshold * 0.5:
             continue
 
         filtered.append({
